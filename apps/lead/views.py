@@ -1436,6 +1436,7 @@ class GlobalPaymentViewSet(ReadRights, viewsets.ReadOnlyModelViewSet):
 class GlobalCallViewSet(ReadRights, viewsets.ReadOnlyModelViewSet):
     """Flat, cross-lead call log. Newest calls first by default."""
     read_perm = 'lead.view_leadcall'
+    read_perms = {'export': 'lead.export_lead'}
     queryset = LeadCall.objects.none()
     serializer_class = GlobalCallSerializer
     pagination_class = CustomPagination
@@ -1469,8 +1470,16 @@ class GlobalCallViewSet(ReadRights, viewsets.ReadOnlyModelViewSet):
         )
         return Response(totals)
 
+    @action(detail=False, methods=['get'])
+    def export(self, request):
+        """Every call the same filters pick (all pages), as CSV."""
+        from apps.lead.call_export import calls_csv_response
+
+        calls = self.filter_queryset(self.get_queryset())
+        return calls_csv_response(calls, request)
+
     def get_permissions(self):
-        if self.action in ['list', 'retrieve', 'summary']:
+        if self.action in ['list', 'retrieve', 'summary', 'export']:
             return [IsAuthenticated()]
         return [IsAuthenticated(), IsStaffOrHasPermission()]
 
