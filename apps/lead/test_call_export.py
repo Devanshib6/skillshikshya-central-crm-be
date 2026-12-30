@@ -39,6 +39,10 @@ class CallExportTests(APITestCase):
         self.assertEqual(row[2], 'राम बहादुर')
         self.assertEqual(row[7:9], ['04:19', '259'])
 
+    def test_caller_id_shows_as_name(self):
+        self.call(caller=str(self.admin.pk))
+        self.assertEqual(self.rows()[1][5], 'सीता')
+
     def test_formula_is_plain_text(self):
         self.call(notes='=1+1')
         self.assertEqual(self.rows()[1][10], "'=1+1")

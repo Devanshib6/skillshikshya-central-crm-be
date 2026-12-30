@@ -1,6 +1,7 @@
 """The Calls page's CSV export."""
 import csv
 
+from django.contrib.auth import get_user_model
 from django.http import HttpResponse
 from django.urls import reverse
 from django.utils import timezone
@@ -34,6 +35,14 @@ def recording_link(call, request):
     return request.build_absolute_uri(path)
 
 
+def caller_names(calls):
+    """The Log call form saves the caller as a user id. One query for all their names."""
+    values = calls.order_by().values_list('caller', flat=True).distinct()
+    ids = [int(value) for value in values if value and value.isdecimal()]
+    users = get_user_model().objects.filter(pk__in=ids)
+    return {str(user.pk): user.name for user in users}
+
+
 def calls_csv_response(calls, request):
     today = timezone.localtime(timezone.now(), NEPAL).strftime('%Y-%m-%d')
     response = HttpResponse(content_type='text/csv; charset=utf-8')
@@ -42,6 +51,7 @@ def calls_csv_response(calls, request):
     response.write('\ufeff')
     writer = csv.writer(response)
     writer.writerow(HEADERS)
+    names = caller_names(calls)
     for call in calls.iterator(chunk_size=500):
         seconds = call.duration_seconds or 0
         writer.writerow([
@@ -50,7 +60,7 @@ def calls_csv_response(calls, request):
             safe_text(call.lead.display_name),
             safe_text(call.lead.reference_number),
             safe_text(call.phone_number),
-            safe_text(call.caller),
+            safe_text(names.get(call.caller, call.caller)),
             safe_text(call.created_by.name if call.created_by else ''),
             format_duration(seconds),
             seconds,
