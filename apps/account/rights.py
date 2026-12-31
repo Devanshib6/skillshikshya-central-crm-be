@@ -75,6 +75,8 @@ SECTIONS = [
     ]),
     ('Money', [
         ('lead.payment', ALL),
+        # Asking for a payment edit; lead.change_payment edits at once and approves.
+        ('lead.paymentchange', ['add_paymentchange']),
         ('lead.paymentplan', ALL),
         ('lead.installment', ALL),
         ('lead.adjustment', ALL),
@@ -142,6 +144,7 @@ TITLES = {
     'course.batch': 'Shifts',
     'lead.adjustment': 'Money entries',
     'lead.mentorpayment': 'Mentor payments (batches)',
+    'lead.paymentchange': 'Payment edits',
     'otj.otjbatch': 'OTJ batches',
     'otj.otjmember': 'OTJ members',
     'otj.otjpayment': 'OTJ payments',
@@ -184,6 +187,11 @@ LABELS = {
     'course.issue_early': ('Issue early', 'Give a certificate before the batch is complete.'),
     'course.choose_chat_notices': ('Choose Google Chat notices', 'When giving certificates.'),
     'lead.view_payment': ('See', 'Payments, and the money reports: revenue, who owes, batch profit.'),
+    'lead.change_payment': ('Edit', 'Edit a payment at once (amount, date, account, reference, note) and approve or '
+                            'reject the edits others ask for. Also confirm, void, move to another account and '
+                            'make a new receipt.'),
+    'lead.add_paymentchange': ('Ask for an edit', 'Ask to change a payment’s amount, date, account, reference or '
+                               'note. It is applied when someone who can edit payments approves it.'),
     'lead.view_mentorpayment': ('See', 'What each course batch’s mentors are paid, and the monthly totals.'),
     'lead.change_mentorpayment': ('Edit', 'Change a payment and mark payments paid.'),
     'invoices.resend_invoice': ('Email again', 'Send an invoice or receipt to the student again.'),
