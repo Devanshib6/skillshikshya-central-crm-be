@@ -69,11 +69,15 @@ Totals for the calls picked by the same query params as `GET /api/calls/`. With 
     "inbound": 0,
     "outbound": 1,
     "leads": 1,
-    "average_seconds": 259
+    "average_seconds": 259,
+    "connected": 1,
+    "connect_rate": 100,
+    "per_day": [{"date": "2026-12-30", "calls": 1}],
+    "top_callers": [{"name": "Sita", "calls": 1}]
 }
 ```
 
-`leads` is the number of different leads called.
+`leads` is the number of different leads called. A call is connected when it lasted more than 0 seconds; `connect_rate` is a percentage. `per_day` uses Nepal days and includes empty days between the first and last call. `top_callers` is the 10 people who logged the most calls.
 
 ## Call Export — `GET /api/calls/export/`
 
