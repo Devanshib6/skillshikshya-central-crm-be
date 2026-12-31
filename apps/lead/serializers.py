@@ -299,6 +299,14 @@ class FirstPaymentSerializer(serializers.Serializer):
             raise serializers.ValidationError('Amount must be more than 0.')
         return value
 
+    def validate_payment_date(self, value):
+        from apps.lead.services import payment_date_refusal
+
+        refusal = payment_date_refusal(value)
+        if refusal:
+            raise serializers.ValidationError(refusal)
+        return value
+
     def validate(self, attrs):
         if not attrs.get('account') and not attrs.get('payment_method'):
             raise serializers.ValidationError({'account': ['Pick an account.']})
@@ -712,6 +720,14 @@ class PaymentSerializer(serializers.ModelSerializer):
     def validate_amount(self, value):
         if value <= 0:
             raise serializers.ValidationError('Amount must be more than 0.')
+        return value
+
+    def validate_payment_date(self, value):
+        from apps.lead.services import payment_date_refusal
+
+        refusal = payment_date_refusal(value)
+        if refusal:
+            raise serializers.ValidationError(refusal)
         return value
 
     def validate_status(self, value):

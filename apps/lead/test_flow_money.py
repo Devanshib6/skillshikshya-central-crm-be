@@ -9,6 +9,7 @@ and check that every screen shows the same money.
 from datetime import datetime, timedelta, timezone as dt_timezone
 from decimal import Decimal
 from unittest import mock
+from zoneinfo import ZoneInfo
 
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Group
@@ -27,6 +28,7 @@ from apps.student.models import Student
 
 User = get_user_model()
 UTC = dt_timezone.utc
+NEPAL = ZoneInfo('Asia/Kathmandu')
 
 
 def money(value):
@@ -467,14 +469,42 @@ class NepalTimeMoneyTests(MoneyFlowBase):
 
     def test_revenue_days_follow_nepal_time(self):
         enrollment = self.confirmed(paid='1000')
-        self.paid_id(enrollment, '2000', when=datetime(2030, 11, 30, 18, 0, tzinfo=UTC))  # 23:45, 30 Nov in Nepal
-        self.paid_id(enrollment, '3000', when=datetime(2030, 11, 30, 18, 30, tzinfo=UTC))  # 00:15, 1 Dec in Nepal
+        self.paid_id(enrollment, '2000', when=datetime(2025, 11, 30, 18, 0, tzinfo=UTC))  # 23:45, 30 Nov in Nepal
+        self.paid_id(enrollment, '3000', when=datetime(2025, 11, 30, 18, 30, tzinfo=UTC))  # 00:15, 1 Dec in Nepal
 
         def collected(day):
             return money(self.report('revenue', start_date=day, end_date=day)['summary']['total_collected'])
 
-        self.assertEqual(collected('2030-11-30'), 2000)
-        self.assertEqual(collected('2030-12-01'), 3000)
+        self.assertEqual(collected('2025-11-30'), 2000)
+        self.assertEqual(collected('2025-12-01'), 3000)
+
+    def test_a_payment_dated_in_the_future_is_refused(self):
+        enrollment = self.confirmed(paid='1000')
+        response = self.pay(enrollment, '2000', when=timezone.now() + timedelta(days=2))
+        self.assertEqual(response.status_code, 400, response.data)
+        self.assertIn('payment_date', response.data)
+        self.paid_id(enrollment, '2000', when=timezone.now() + timedelta(hours=20))  # a day ahead is fine
+
+    def test_a_first_payment_dated_in_the_future_is_refused(self):
+        enrollment = self.enroll()
+        response = self.client.post(self.url(enrollment, 'confirm/'), {
+            'first_payment': {
+                'amount': '5000', 'payment_method': 'cash',
+                'payment_date': (timezone.now() + timedelta(days=400)).isoformat(),
+            },
+        }, format='json')
+        self.assertEqual(response.status_code, 400, response.data)
+        self.assertFalse(Payment.objects.filter(enrollment=enrollment).exists())
+
+    def test_a_payment_at_half_past_eleven_nepal_time_counts_that_day(self):
+        enrollment = self.confirmed(paid='1000')
+        self.paid_id(enrollment, '2000', when=datetime(2025, 6, 15, 23, 30, tzinfo=NEPAL))  # 17:45 UTC
+
+        def collected(day):
+            return money(self.report('revenue', start_date=day, end_date=day)['summary']['total_collected'])
+
+        self.assertEqual(collected('2025-06-15'), 2000)
+        self.assertEqual(collected('2025-06-16'), 0)
 
     def test_a_part_is_late_from_nepal_midnight(self):
         enrollment = self.confirmed(paid='5000', due_dates=[{'due_on': '2030-06-01', 'amount': '30000'}])

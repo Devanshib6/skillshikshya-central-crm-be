@@ -857,6 +857,29 @@ def payment_refusal(enrollment, amount, *, pending_too=True, leave_out=None):
     return None
 
 
+def payment_date_refusal(value):
+    """Why a payment can't be dated `value` (a datetime or a date), or None.
+
+    A payment can be dated at most one day ahead, so a typo such as 2062 for
+    2026 is caught instead of hiding the payment from today's figures.
+    """
+    from datetime import date, datetime, timedelta
+    from zoneinfo import ZoneInfo
+
+    if value is None:
+        return None
+    now = timezone.now()
+    if isinstance(value, datetime):
+        too_late = value > now + timedelta(days=1)
+    elif isinstance(value, date):
+        too_late = value > now.astimezone(ZoneInfo('Asia/Kathmandu')).date() + timedelta(days=1)
+    else:
+        return None
+    if too_late:
+        return 'The payment date is in the future. Check the date.'
+    return None
+
+
 def default_agent(lead, user):
     """Who a new sale is credited to: the lead's counselor, else the user making it."""
     counselor = lead.assigned_counselor

@@ -254,6 +254,14 @@ class RecordPaymentSerializer(serializers.Serializer):
     reference = serializers.CharField(required=False, allow_blank=True)
     note = serializers.CharField(required=False, allow_blank=True)
 
+    def validate_payment_date(self, value):
+        from apps.lead.services import payment_date_refusal
+
+        refusal = payment_date_refusal(value)
+        if refusal:
+            raise serializers.ValidationError(refusal)
+        return value
+
     def validate(self, attrs):
         if attrs.get('pay_full_due'):
             batch = attrs.get('otj_batch')
