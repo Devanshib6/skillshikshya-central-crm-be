@@ -705,9 +705,22 @@ class PaymentSerializer(serializers.ModelSerializer):
         max_digits=12, decimal_places=2, required=False, allow_null=True, write_only=True,
     )
     discount_reason = serializers.CharField(required=False, allow_blank=True, write_only=True)
+    # An edit waiting for approval, and how many edits were applied (apps.lead.payment_edits).
+    pending_change = serializers.SerializerMethodField()
+    edit_count = serializers.SerializerMethodField()
 
     def get_receipt_number(self, payment):
         return active_receipt_number(payment)
+
+    def get_pending_change(self, payment):
+        from apps.lead.payment_edits import pending_change_of
+
+        return pending_change_of(payment)
+
+    def get_edit_count(self, payment):
+        from apps.lead.payment_edits import edit_count_of
+
+        return edit_count_of(payment)
 
     class Meta:
         model = Payment
@@ -1737,9 +1750,21 @@ class GlobalPaymentSerializer(serializers.ModelSerializer):
     course_name = serializers.CharField(source='enrollment.course.name', read_only=True)
     received_by_name = serializers.CharField(source='received_by.name', read_only=True)
     receipt_number = serializers.SerializerMethodField()
+    pending_change = serializers.SerializerMethodField()
+    edit_count = serializers.SerializerMethodField()
 
     def get_receipt_number(self, payment):
         return active_receipt_number(payment)
+
+    def get_pending_change(self, payment):
+        from apps.lead.payment_edits import pending_change_of
+
+        return pending_change_of(payment)
+
+    def get_edit_count(self, payment):
+        from apps.lead.payment_edits import edit_count_of
+
+        return edit_count_of(payment)
 
     class Meta:
         model = Payment
@@ -1751,7 +1776,7 @@ class GlobalPaymentSerializer(serializers.ModelSerializer):
             'account', 'account_name', 'payment_method', 'transaction_reference',
             'status', 'void_reason', 'voided_at',
             'received_by', 'received_by_name',
-            'receipt_number',
+            'receipt_number', 'pending_change', 'edit_count',
         ]
         read_only_fields = fields
 
