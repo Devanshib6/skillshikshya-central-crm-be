@@ -741,6 +741,8 @@ class LeadViewSet(ReadRights, viewsets.ModelViewSet):
             return [IsAuthenticated(), needs_any('lead.transfer_lead', 'student.transfer_student')()]
         if self.action == 'purge':
             return [IsAuthenticated(), needs('lead.purge_lead')()]
+        if self.action == 'edit_sheet_row':
+            return [IsAuthenticated(), needs('lead.change_lead')()]
         if self.action == 'ledger_repeat':
             # A new enrollment that takes a seat: the same rights as Enroll.
             return [IsAuthenticated(), needs('lead.add_enrollment')(), needs('lead.change_enrollment')()]
@@ -920,6 +922,19 @@ class LeadViewSet(ReadRights, viewsets.ModelViewSet):
         lead = self.get_object()
         rows = lead.sheet_rows.order_by('-submitted_at', '-id')
         return Response(LeadSheetRowSerializer(rows, many=True).data)
+
+    @action(detail=True, methods=['patch'], url_path=r'sheet-rows/(?P<row_id>\d+)')
+    def edit_sheet_row(self, request, pk=None, row_id=None):
+        """Change a row from the old sheet (Ledger › Edit). Needs lead.change_lead."""
+        from apps.lead.ledger import edit_sheet_row
+        from apps.lead.serializers import EditSheetRowSerializer, LeadSheetRowSerializer
+
+        lead = self.get_object()
+        row = get_object_or_404(LeadSheetRow._base_manager, lead=lead, pk=row_id)
+        body = EditSheetRowSerializer(data=request.data, partial=True)
+        body.is_valid(raise_exception=True)
+        row = edit_sheet_row(row, data=body.validated_data, user=request.user)
+        return Response(LeadSheetRowSerializer(row).data)
 
     @action(detail=False, methods=['get'])
     def export_csv(self, request):
