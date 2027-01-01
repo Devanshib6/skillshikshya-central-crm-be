@@ -1160,12 +1160,31 @@ class LeadListSerializer(serializers.ModelSerializer):
 
 
 class LeadSheetRowSerializer(serializers.ModelSerializer):
+    edited_by_name = serializers.CharField(source='edited_by.name', read_only=True, default=None)
+
     class Meta:
         model = LeadSheetRow
         fields = [
             'id', 'sheet', 'submitted_at', 'course_name', 'call_status', 'highlight',
-            'enrollment_status', 'columns', 'imported_at',
+            'enrollment_status', 'columns', 'imported_at', 'edited_by', 'edited_by_name', 'edited_at', 'edits',
         ]
+
+
+class EditSheetRowSerializer(serializers.Serializer):
+    """PATCH leads/{lead}/sheet-rows/{row}/: only the fields that change (Ledger › Edit)."""
+    course_name = serializers.CharField(max_length=255, required=False, allow_blank=True)
+    call_status = serializers.CharField(max_length=100, required=False, allow_blank=True)
+    enrollment_status = serializers.CharField(max_length=50, required=False, allow_blank=True)
+    remarks = serializers.CharField(required=False, allow_blank=True)
+
+    def validate_enrollment_status(self, value):
+        from apps.lead.ledger import ENROLLMENT_STATUSES
+
+        value = value.strip()
+        for status in ENROLLMENT_STATUSES:
+            if value.lower() == status.lower():
+                return status
+        raise serializers.ValidationError('Pick Enrolled, Not Enrolled, or leave it empty.')
 
 
 class LedgerLeadSerializer(serializers.ModelSerializer):
@@ -1447,7 +1466,8 @@ class LeadCallSerializer(serializers.ModelSerializer):
     class Meta:
         model = LeadCall
         exclude = ['branch']
-        read_only_fields = ['lead', 'created_by', 'created_at']
+        # Calls about a refund case are logged on the case (apps.lead.refunds).
+        read_only_fields = ['lead', 'created_by', 'created_at', 'refund_case']
 
     def get_duration_formatted(self, obj):
         return format_duration(obj.duration_seconds)
